@@ -1,0 +1,47 @@
+[project]
+name = "ascent-trajectory-optimizer"
+version = "0.1.0"
+description = "Gravity turn ascent profile optimization with a staged delta-v budget model."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "Emre Yilmaz" }]
+keywords = ["launch-vehicle", "trajectory-optimization", "ascent", "delta-v", "python"]
+dependencies = ["numpy>=2.0", "scipy>=1.14", "matplotlib>=3.9"]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8", "mypy>=1.13"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "ruff>=0.8", "mypy>=1.13"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ascent_optimizer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: excluded from the default run"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src/ascent_optimizer"]
+
+# SciPy does not ship type information and the separate scipy-stubs package is
+# not a runtime dependency of this project, so its imports are untyped here. The
+# only SciPy entry point used is scipy.optimize.minimize, and the wrapper in
+# algorithm/optimizer.py annotates everything that crosses the boundary.
+[[tool.mypy.overrides]]
+module = ["scipy.*"]
+ignore_missing_imports = true
