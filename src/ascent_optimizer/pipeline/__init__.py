@@ -7,6 +7,9 @@ draw figures.
 
 from ascent_optimizer.pipeline.ascent_problem import (
     BOUNDS,
+    COAST_BOUNDS,
+    COAST_PARAMETER_NAMES,
+    DEFAULT_COAST_INITIAL_GUESS,
     DEFAULT_INITIAL_GUESS,
     PARAMETER_NAMES,
     AscentConstraints,
@@ -23,6 +26,9 @@ from ascent_optimizer.pipeline.trajectory import TrajectoryTrace, simulate, simu
 
 __all__ = [
     "BOUNDS",
+    "COAST_BOUNDS",
+    "COAST_PARAMETER_NAMES",
+    "DEFAULT_COAST_INITIAL_GUESS",
     "DEFAULT_INITIAL_GUESS",
     "PARAMETER_NAMES",
     "AscentConstraints",

@@ -12,9 +12,11 @@ from collections.abc import Sequence
 from ascent_optimizer.analysis.budget import DeltaVBudget
 from ascent_optimizer.analysis.sensitivity import SensitivityResult
 from ascent_optimizer.model.reference import PublishedPerformance
+from ascent_optimizer.model.vehicle import LaunchVehicle
 from ascent_optimizer.pipeline.ascent_problem import AscentSolution, TargetOrbit
 
 __all__ = [
+    "format_coast_comparison",
     "format_delta_v_budget",
     "format_published_comparison",
     "format_sensitivity",
@@ -81,16 +83,26 @@ def format_trajectory_summary(solution: AscentSolution, target: TargetOrbit) -> 
     """
     trace = solution.trace
     report = solution.report
+    parameters = solution.parameters
     meco = trace.phase_end_index("gravity turn")
+    coast_rows = (
+        [
+            ("Ballistic coast duration", f"{parameters.coast_duration_s:.1f} s"),
+            ("Second stage second burn", f"{parameters.second_burn_time_s:.1f} s"),
+        ]
+        if parameters.has_coast
+        else []
+    )
     rows = [
         ("Payload to target orbit", f"{solution.payload_mass_kg:.0f} kg"),
         ("Target orbit", f"{target.altitude_m / 1000:.0f} km circular"),
-        ("Pitch kick time", f"{solution.parameters.pitch_kick_time_s:.2f} s"),
-        ("Pitch kick angle", f"{solution.parameters.pitch_kick_angle_deg:.3f} deg"),
+        ("Pitch kick time", f"{parameters.pitch_kick_time_s:.2f} s"),
+        ("Pitch kick angle", f"{parameters.pitch_kick_angle_deg:.3f} deg"),
         ("First stage cut-off time", f"{trace.time_s[meco]:.1f} s"),
         ("Altitude at cut-off", f"{trace.altitude_m[meco] / 1000:.1f} km"),
         ("Relative speed at cut-off", f"{trace.relative_speed_m_s[meco]:.0f} m/s"),
-        ("Second stage burn time", f"{solution.parameters.second_stage_burn_time_s:.1f} s"),
+        ("Second stage burn time", f"{parameters.second_stage_burn_time_s:.1f} s"),
+        *coast_rows,
         ("Time of insertion", f"{trace.time_s[-1]:.1f} s"),
         ("Peak dynamic pressure", f"{report.peak_dynamic_pressure_pa / 1000:.2f} kPa"),
         ("Dynamic pressure limit", f"{report.dynamic_pressure_limit_pa / 1000:.2f} kPa"),
@@ -112,29 +124,140 @@ def format_trajectory_summary(solution: AscentSolution, target: TargetOrbit) -> 
     return "\n".join(lines)
 
 
+def format_coast_comparison(
+    direct: AscentSolution, coast: AscentSolution, target: TargetOrbit
+) -> str:
+    """Render a direct ascent against a burn, coast, burn ascent to the same orbit.
+
+    Args:
+        direct: The solved direct ascent.
+        coast: The solved burn, coast, burn ascent.
+        target: The orbit both were flown to.
+
+    Returns:
+        A Markdown table with one column per profile and the payload difference
+        between them. Payload figures from a run that did not converge are
+        reported as such rather than as a number, because a last iterate is not
+        an optimum.
+    """
+
+    def payload(solution: AscentSolution) -> str:
+        if not solution.converged:
+            return "did not converge"
+        return f"{solution.payload_mass_kg:.0f} kg"
+
+    gain_kg = coast.payload_mass_kg - direct.payload_mass_kg
+    both_converged = direct.converged and coast.converged
+    orbit = f"{target.altitude_m / 1000:.0f} km circular"
+    widths = (30, 22, 22)
+    rows = [
+        ("Target orbit", orbit, orbit),
+        ("Payload to target orbit", payload(direct), payload(coast)),
+        (
+            "Second stage first burn",
+            f"{direct.parameters.second_stage_burn_time_s:.1f} s",
+            f"{coast.parameters.second_stage_burn_time_s:.1f} s",
+        ),
+        (
+            "Ballistic coast",
+            "none",
+            f"{coast.parameters.coast_duration_s:.1f} s",
+        ),
+        (
+            "Second stage second burn",
+            "none",
+            f"{coast.parameters.second_burn_time_s:.1f} s",
+        ),
+        (
+            "Time of insertion",
+            f"{direct.trace.time_s[-1]:.1f} s",
+            f"{coast.trace.time_s[-1]:.1f} s",
+        ),
+        (
+            "Peak dynamic pressure",
+            f"{direct.report.peak_dynamic_pressure_pa / 1000:.2f} kPa",
+            f"{coast.report.peak_dynamic_pressure_pa / 1000:.2f} kPa",
+        ),
+        (
+            "Largest constraint violation",
+            f"{direct.max_constraint_violation:.3e}",
+            f"{coast.max_constraint_violation:.3e}",
+        ),
+        (
+            "Converged",
+            "yes" if direct.converged else "no",
+            "yes" if coast.converged else "no",
+        ),
+        (
+            "Payload gained by coasting",
+            "",
+            f"{gain_kg:+.0f} kg" if both_converged else "not comparable",
+        ),
+    ]
+    lines = [
+        _row(("Quantity", "Direct ascent", "Burn, coast, burn"), widths),
+        _rule(widths),
+    ]
+    lines.extend(_row(row, widths) for row in rows)
+    return "\n".join(lines)
+
+
 def format_published_comparison(
-    solution: AscentSolution, published: PublishedPerformance
+    solution: AscentSolution,
+    published: PublishedPerformance,
+    vehicle: LaunchVehicle,
 ) -> str:
     """Render the model result against the published capability.
+
+    Three comparisons are made rather than one. The payload is the headline, but
+    a payload that agrees for the wrong reasons is worth little, so the liftoff
+    mass and the first stage sea level thrust are shown beside it. Both of those
+    are inputs rather than results: the first says how far the third-party stage
+    mass estimates are from the operator's published vehicle mass, and the second
+    says how far the four published propulsion figures are from being mutually
+    consistent through one nozzle relation.
 
     Args:
         solution: A solved ascent.
         published: The published figures for the same vehicle.
+        vehicle: The modelled vehicle, for the liftoff mass and the thrust the
+            published specific impulses imply.
 
     Returns:
-        A Markdown table with the absolute and relative discrepancy.
+        A Markdown table with the absolute and relative discrepancy of each.
     """
+
+    def relative(modelled: float, reference: float) -> str:
+        return f"{100.0 * (modelled - reference) / reference:+.1f} %"
+
     modelled = solution.payload_mass_kg
     reference = published.payload_mass_kg
-    widths = (24, 52)
+    liftoff_kg = vehicle.liftoff_mass_kg(modelled)
+    thrust_n = vehicle.stages[0].sea_level_thrust_n
+    widths = (38, 52)
     lines = [_row(("Quantity", "Value"), widths), _rule(widths)]
     lines.extend(
         _row(row, widths)
         for row in (
             ("Published payload", f"{reference:.0f} kg"),
             ("Modelled payload", f"{modelled:.0f} kg"),
-            ("Discrepancy", f"{modelled - reference:+.0f} kg"),
-            ("Discrepancy, relative", f"{100.0 * (modelled - reference) / reference:+.1f} %"),
+            ("Payload discrepancy", f"{modelled - reference:+.0f} kg"),
+            ("Payload discrepancy, relative", relative(modelled, reference)),
+            ("Published liftoff mass", f"{published.liftoff_mass_kg:.0f} kg"),
+            ("Modelled liftoff mass", f"{liftoff_kg:.0f} kg"),
+            (
+                "Liftoff mass discrepancy, relative",
+                relative(liftoff_kg, published.liftoff_mass_kg),
+            ),
+            (
+                "Published first stage sea level thrust",
+                f"{published.first_stage_sea_level_thrust_n / 1e6:.3f} MN",
+            ),
+            ("Sea level thrust from the impulses", f"{thrust_n / 1e6:.3f} MN"),
+            (
+                "Sea level thrust discrepancy, relative",
+                relative(thrust_n, published.first_stage_sea_level_thrust_n),
+            ),
             ("Published orbit", published.orbit_description),
             ("Source", published.source),
         )

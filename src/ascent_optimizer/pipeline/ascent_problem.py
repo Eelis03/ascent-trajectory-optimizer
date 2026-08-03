@@ -15,6 +15,13 @@ nonlinearity sits in the constraints:
     inequalities peak dynamic pressure, peak axial load factor
     bounds       one interval per variable
 
+A problem built with ``allow_coast`` carries two further variables, the coast
+duration and the second burn duration, and one further inequality holding the
+two burns inside the propellant the stage carries. That is the burn, coast, burn
+ascent, which is how a vehicle reaches an orbit well above the natural apogee of
+its first burn. Without it the decision vector, the constraint set and every
+result are exactly those of the direct ascent.
+
 The solve runs in two stages. A derivative free Nelder-Mead pass on a penalised
 objective moves the initial guess close to the feasible set. SLSQP then solves
 the constrained problem from there. The reason for the first pass is that a
@@ -48,6 +55,9 @@ from ascent_optimizer.pipeline.trajectory import TrajectoryTrace, simulate
 
 __all__ = [
     "BOUNDS",
+    "COAST_BOUNDS",
+    "COAST_PARAMETER_NAMES",
+    "DEFAULT_COAST_INITIAL_GUESS",
     "DEFAULT_INITIAL_GUESS",
     "PARAMETER_NAMES",
     "AscentConstraints",
@@ -67,8 +77,17 @@ PARAMETER_NAMES: Final[tuple[str, ...]] = (
     "payload mass",
 )
 
+# The two variables a burn, coast, burn ascent adds, in the order they extend the
+# direct ascent decision vector.
+COAST_PARAMETER_NAMES: Final[tuple[str, ...]] = (
+    *PARAMETER_NAMES,
+    "coast duration",
+    "second burn fraction",
+)
+
 # Scale applied to each decision variable to recover physical units.
 _SCALES: Final[tuple[float, ...]] = (10.0, 2.0, 1.0, 1.0e-3, 1.0, 20000.0)
+_COAST_SCALES: Final[tuple[float, ...]] = (*_SCALES, 100.0, 1.0)
 
 # The search box. The kick angle interval is the narrow one: a gravity turn is
 # extremely sensitive to it, and for a vehicle of this thrust to weight ratio the
@@ -89,6 +108,31 @@ BOUNDS: Final[tuple[tuple[float, float], ...]] = (
 # through 1.8 degrees, second stage pitching from about 25 degrees down through
 # the horizon, burning to depletion, carrying 20 tonnes.
 DEFAULT_INITIAL_GUESS: Final[tuple[float, ...]] = (1.2, 0.9, 0.47, -1.4, 1.0, 1.0)
+
+# The search box for a burn, coast, burn ascent. The coast is bounded at 4000 s,
+# which is longer than the half period of any transfer ellipse this vehicle can
+# reach, so the bound is slack at the optimum rather than setting it: the solve
+# to a 600 km orbit stops at 3101 s. The second burn is bounded at half the
+# second stage propellant, which is an order of magnitude more than a
+# circularisation burn from a transfer ellipse needs.
+COAST_BOUNDS: Final[tuple[tuple[float, float], ...]] = (
+    *BOUNDS,
+    (0.0, 40.0),  # coast duration, 0 s to 4000 s
+    (0.0, 0.5),  # second burn fraction of available propellant
+)
+
+# The same profile with three quarters of the second stage propellant spent
+# before a five minute coast and the rest held for the circularisation burn.
+DEFAULT_COAST_INITIAL_GUESS: Final[tuple[float, ...]] = (
+    1.2,
+    0.9,
+    0.47,
+    -1.4,
+    0.75,
+    1.0,
+    3.0,
+    0.2,
+)
 
 # Residual scales, chosen so a residual of one unit is a comparable miss in each
 # channel: one kilometre of altitude, ten metres per second of velocity.
@@ -184,7 +228,15 @@ class ConstraintReport:
 
 @dataclass(frozen=True)
 class AscentProblem:
-    """Objective, constraints and trajectory generation for one vehicle."""
+    """Objective, constraints and trajectory generation for one vehicle.
+
+    Attributes:
+        allow_coast: When true the decision vector carries two further
+            variables, the coast duration and the second burn fraction, and the
+            second stage flies a burn, coast, burn sequence. The default is the
+            direct ascent, whose decision vector, bounds and results are
+            unchanged by the presence of this option.
+    """
 
     vehicle: LaunchVehicle
     target: TargetOrbit
@@ -193,9 +245,30 @@ class AscentProblem:
     drag_scale: float = 1.0
     pitch_kick_duration_s: float = 8.0
     cache_size: int = 8
+    allow_coast: bool = False
     _cache: dict[tuple[float, ...], TrajectoryTrace] = field(
         default_factory=dict, repr=False, compare=False
     )
+
+    @property
+    def scales(self) -> tuple[float, ...]:
+        """Scale of each decision variable, one entry per variable."""
+        return _COAST_SCALES if self.allow_coast else _SCALES
+
+    @property
+    def bounds(self) -> tuple[tuple[float, float], ...]:
+        """The search box, one interval per decision variable."""
+        return COAST_BOUNDS if self.allow_coast else BOUNDS
+
+    @property
+    def parameter_names(self) -> tuple[str, ...]:
+        """The name of each decision variable, in order."""
+        return COAST_PARAMETER_NAMES if self.allow_coast else PARAMETER_NAMES
+
+    @property
+    def default_initial_guess(self) -> tuple[float, ...]:
+        """The starting point used when the caller does not supply one."""
+        return DEFAULT_COAST_INITIAL_GUESS if self.allow_coast else DEFAULT_INITIAL_GUESS
 
     @property
     def physics(self) -> PhysicsOptions:
@@ -209,8 +282,15 @@ class AscentProblem:
     def parameters(self, x: Sequence[float]) -> AscentParameters:
         """Convert a scaled decision vector into physical ascent parameters.
 
+        The burn fractions are clamped so that the two burns can never ask for
+        more propellant than the stage carries. The clamp is a floor under the
+        physics, not the constraint: the propellant margin returned by
+        :meth:`inequality_margins` is what the optimiser steers by, and it turns
+        negative before the clamp takes effect.
+
         Args:
-            x: Scaled decision vector of length six.
+            x: Scaled decision vector, of length six, or eight when this problem
+                allows a coast.
 
         Returns:
             The corresponding :class:`AscentParameters`.
@@ -218,17 +298,28 @@ class AscentProblem:
         Raises:
             ValueError: If the decision vector has the wrong length.
         """
-        if len(x) != len(_SCALES):
-            raise ValueError(f"decision vector must have {len(_SCALES)} entries, got {len(x)}")
+        scales = self.scales
+        if len(x) != len(scales):
+            raise ValueError(f"decision vector must have {len(scales)} entries, got {len(x)}")
+        available_s = self.vehicle.stages[1].burn_time_s
         burn_fraction = min(1.0, max(0.0, float(x[4])))
+        coast_duration_s = 0.0
+        second_burn_fraction = 0.0
+        if self.allow_coast:
+            coast_duration_s = max(0.0, float(x[6]) * scales[6])
+            second_burn_fraction = min(
+                1.0 - burn_fraction, max(0.0, float(x[7]) * scales[7])
+            )
         return AscentParameters(
-            pitch_kick_time_s=float(x[0]) * _SCALES[0],
-            pitch_kick_angle_rad=math.radians(float(x[1]) * _SCALES[1]),
+            pitch_kick_time_s=float(x[0]) * scales[0],
+            pitch_kick_angle_rad=math.radians(float(x[1]) * scales[1]),
             pitch_kick_duration_s=self.pitch_kick_duration_s,
-            tangent_intercept=float(x[2]) * _SCALES[2],
-            tangent_slope_per_s=float(x[3]) * _SCALES[3],
-            second_stage_burn_time_s=burn_fraction * self.vehicle.stages[1].burn_time_s,
-            payload_mass_kg=float(x[5]) * _SCALES[5],
+            tangent_intercept=float(x[2]) * scales[2],
+            tangent_slope_per_s=float(x[3]) * scales[3],
+            second_stage_burn_time_s=burn_fraction * available_s,
+            payload_mass_kg=float(x[5]) * scales[5],
+            coast_duration_s=coast_duration_s,
+            second_burn_time_s=second_burn_fraction * available_s,
         )
 
     def scaled_vector(self, parameters: AscentParameters) -> tuple[float, ...]:
@@ -238,15 +329,24 @@ class AscentProblem:
             parameters: Physical ascent parameters.
 
         Returns:
-            The scaled decision vector.
+            The scaled decision vector, of the length this problem expects.
         """
-        return (
-            parameters.pitch_kick_time_s / _SCALES[0],
-            parameters.pitch_kick_angle_deg / _SCALES[1],
+        scales = self.scales
+        available_s = self.vehicle.stages[1].burn_time_s
+        direct = (
+            parameters.pitch_kick_time_s / scales[0],
+            parameters.pitch_kick_angle_deg / scales[1],
             parameters.tangent_intercept,
-            parameters.tangent_slope_per_s / _SCALES[3],
-            parameters.second_stage_burn_time_s / self.vehicle.stages[1].burn_time_s,
-            parameters.payload_mass_kg / _SCALES[5],
+            parameters.tangent_slope_per_s / scales[3],
+            parameters.second_stage_burn_time_s / available_s,
+            parameters.payload_mass_kg / scales[5],
+        )
+        if not self.allow_coast:
+            return direct
+        return (
+            *direct,
+            parameters.coast_duration_s / scales[6],
+            parameters.second_burn_time_s / (available_s * scales[7]),
         )
 
     def trace(self, x: Sequence[float]) -> TrajectoryTrace:
@@ -310,13 +410,18 @@ class AscentProblem:
 
         Returns:
             One minus the ratio of the achieved peak to the limit, for dynamic
-            pressure and for axial load factor. Non-negative means satisfied.
+            pressure and for axial load factor, followed when this problem
+            allows a coast by the fraction of the second stage propellant the
+            two burns leave unspent. Non-negative means satisfied.
         """
         trace = self.trace(x)
-        return (
+        margins = (
             1.0 - trace.max_dynamic_pressure_pa / self.constraints.max_dynamic_pressure_pa,
             1.0 - trace.max_load_factor_g / self.constraints.max_load_factor_g,
         )
+        if not self.allow_coast:
+            return margins
+        return (*margins, 1.0 - float(x[4]) - float(x[7]))
 
     def constraint_report(self, x: Sequence[float]) -> ConstraintReport:
         """Return the constraint values in physical units.
@@ -363,7 +468,7 @@ class AscentSolution:
 
 def solve_max_payload(
     problem: AscentProblem,
-    initial_guess: tuple[float, ...] = DEFAULT_INITIAL_GUESS,
+    initial_guess: tuple[float, ...] | None = None,
     coarse: ConstrainedOptimizer | None = None,
     refine: ConstrainedOptimizer | None = None,
 ) -> AscentSolution:
@@ -371,7 +476,9 @@ def solve_max_payload(
 
     Args:
         problem: The ascent problem.
-        initial_guess: Scaled decision vector to start from.
+        initial_guess: Scaled decision vector to start from. Defaults to the
+            problem's own starting point, which depends on whether it allows a
+            coast.
         coarse: Derivative free optimiser for the feasibility pass. Defaults to
             :class:`~ascent_optimizer.algorithm.optimizer.NelderMeadOptimizer`.
             Pass ``None`` iterations of zero to skip it.
@@ -385,18 +492,20 @@ def solve_max_payload(
     """
     coarse_optimizer = NelderMeadOptimizer() if coarse is None else coarse
     refine_optimizer = SlsqpOptimizer() if refine is None else refine
+    start = problem.default_initial_guess if initial_guess is None else initial_guess
+    bounds = problem.bounds
 
     warm = coarse_optimizer.minimize(
         problem.objective,
-        initial_guess,
-        BOUNDS,
+        start,
+        bounds,
         problem.equality_residuals,
         problem.inequality_margins,
     )
     outcome = refine_optimizer.minimize(
         problem.objective,
         warm.x,
-        BOUNDS,
+        bounds,
         problem.equality_residuals,
         problem.inequality_margins,
     )

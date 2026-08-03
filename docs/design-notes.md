@@ -124,6 +124,37 @@ DFVLR-FB 88-28, 1988. Nelder, J. A. and Mead, R., "A Simplex Method for Function
 Minimization", The Computer Journal, volume 7, number 4, 1965, pages 308 to 313,
 DOI 10.1093/comjnl/7.4.308.
 
+### The coast between the two second stage burns
+
+The second stage may fly either a single burn to insertion or a burn, coast, burn
+sequence. The coast is described by two parameters, its duration and the duration
+of the burn that follows it, and both default to zero, so a schedule built
+without them is the direct ascent exactly. That is deliberate: the coast is an
+addition to the model rather than a change to it, and every result recorded
+before it existed is still the result of the same code path. A test asserts the
+phase schedule is unchanged when the coast is zero.
+
+Two decisions inside it are worth recording.
+
+The same linear tangent steering law spans both burns from one epoch rather than
+each burn carrying its own coefficients. In Lawden's theory the thrust direction
+follows the primer vector, which evolves continuously through a coast arc because
+the coast is unpowered rather than absent from the problem. A single linear
+tangent programme across the whole vacuum phase is therefore the restriction of
+the optimal control to a two-parameter family, in the same sense that the single
+burn version is. Giving the second burn its own intercept and slope would have
+added two more variables to a search that already costs one trajectory
+integration per variable per iteration, and would have made the guidance a
+piecewise curve fit rather than a restriction of anything.
+
+The propellant limit is a constraint, not only a clamp. The two burns together
+cannot exceed what the stage carries, and the decision vector is clamped so that
+a trial point can never ask for propellant that does not exist and produce an
+unflyable trajectory. A clamp alone would be invisible to the optimiser, which
+would see no penalty for asking, so the fraction of propellant left unspent is
+also returned as an inequality margin. The clamp keeps the trajectory flyable;
+the margin is what the optimiser steers by.
+
 ### The integrator
 
 Classical fourth order Runge-Kutta at a fixed step, with each phase divided into a
@@ -240,6 +271,55 @@ infeasible in exactly the direction the objective wants and the optimiser has to
 work. Across all twelve perturbed cases the nudged warm start agrees with a cold
 start to within 3 kg, at a quarter of the cost.
 
+## Limitations closed
+
+### Direct ascent only, no coast phase
+
+Known limitations below carried an entry recording that the second stage burned
+continuously from ignition to insertion, that there was no provision for a burn,
+coast, burn sequence, and that the model was therefore restricted to low orbits
+reachable by direct ascent. It is closed, and this is the record of what that
+took.
+
+What it took. One more phase in the schedule and two more variables in the
+decision vector, the coast duration and the second burn duration, which is what
+the limitation predicted it would take. It also took one more inequality
+constraint, holding the two burns inside the propellant the stage carries, and a
+generalisation of the fairing jettison logic, which previously split the single
+burn in two and now splits whichever segment the jettison time falls in,
+including the coast. The terminal time became free, as predicted, but the
+structure of the insertion constraints did not change: they are still evaluated
+at the last sample of the trace, and the last sample is now the end of the second
+burn instead of the end of the only burn.
+
+What it bought. To a 600 km circular orbit the direct ascent carries 16470 kg and
+the burn, coast, burn ascent carries 24005 kg, a gain of 7536 kg, or 46 percent.
+The profile the optimiser finds is the textbook one and was not prescribed
+anywhere: a 369.8 s first burn onto a transfer ellipse, a 3110.5 s ballistic
+coast, and a 4.2 s circularisation burn at the top. Insertion happens at 3640.8 s
+instead of 530.3 s. The coast is strictly inside its bounds, so the number is the
+physics speaking and not the search box.
+
+What it cost. The reference 200 km ascent is untouched: the decision vector,
+the constraint set, the phase schedule and every recorded result are the same,
+and a test asserts that a schedule built with a zero coast is the direct schedule
+exactly. The cost falls entirely on the coasting solve, which has eight variables
+instead of six and integrates a trajectory seven times longer in flight time. The
+600 km solve takes 3304 trajectory evaluations against 899 for the reference
+problem, and running both profiles cold from the default initial guess takes
+several minutes rather than fifteen seconds. The test suite therefore warm starts
+the comparison from recorded optima and still requires both runs to converge and
+to satisfy every constraint on their own.
+
+What remains. The schedule allows one coast and two burns, not an arbitrary
+sequence, so a mission needing three burns is still out of reach. The coast is
+ballistic and free: nothing models the battery capacity, the thermal environment,
+the propellant settling or the restart hardware that bound how long a real upper
+stage may coast, so a 3110 s coast is charged nothing and a real one would be.
+The steering across the coast is still the two-parameter linear tangent family
+discussed above, so the same caveat that applies to the direct ascent applies
+here.
+
 ## Known limitations
 
 ### The model is planar
@@ -337,16 +417,6 @@ Methods for Optimal Control", Advances in the Astronautical Sciences, volume 135
 2009, pages 497 to 528. Ross, I. M. and Karpenko, M., "A review of pseudospectral
 optimal control: from theory to flight", Annual Reviews in Control, volume 36,
 number 2, 2012, pages 182 to 197, DOI 10.1016/j.arcontrol.2012.09.002.
-
-### Direct ascent only, no coast phase
-
-The second stage burns continuously from ignition to insertion. There is no
-provision for a burn, coast, burn sequence, which is how a vehicle reaches an
-orbit whose altitude is well above the natural apogee of its first burn. That
-restricts the model to low orbits reachable by direct ascent. Adding a coast means
-one more phase and two more variables, the coast duration and the second burn
-duration, and it makes the terminal time free, which changes the structure of the
-insertion constraints.
 
 ### Gravity is a point mass
 

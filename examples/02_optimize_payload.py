@@ -74,7 +74,7 @@ def main() -> None:
 
     print(format_solution(solution, target, budget))
     print()
-    print(format_published_comparison(solution, FALCON_9_PUBLISHED))
+    print(format_published_comparison(solution, FALCON_9_PUBLISHED, FALCON_9_BLOCK_5))
 
     if not solution.converged:
         print()

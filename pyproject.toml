@@ -10,10 +10,10 @@ keywords = ["launch-vehicle", "trajectory-optimization", "ascent", "delta-v", "p
 dependencies = ["numpy>=2.0", "scipy>=1.14", "matplotlib>=3.9"]
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8", "mypy>=1.13"]
+dev = ["pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.8", "mypy>=1.13"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3", "ruff>=0.8", "mypy>=1.13"]
+dev = ["pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.8", "mypy>=1.13"]
 
 [build-system]
 requires = ["hatchling"]
@@ -25,6 +25,17 @@ packages = ["src/ascent_optimizer"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: excluded from the default run"]
+
+[tool.coverage.run]
+source = ["src/ascent_optimizer"]
+# sys.monitoring rather than the settrace callback. The right-hand side of the
+# equations of motion is scalar Python called four times per integrator substep,
+# which is exactly the shape of code a per-line trace callback punishes: the
+# suite takes 182 s under the default core and 49 s under this one. Both report
+# the same 1123 statements and the same 14 missed, so this buys speed and not
+# coverage. Python 3.12 or later is required for it, which this project already
+# requires.
+core = "sysmon"
 
 [tool.ruff]
 line-length = 100

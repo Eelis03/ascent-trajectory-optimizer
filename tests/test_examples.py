@@ -36,7 +36,19 @@ CASES = [
             "drag coefficient",
         ],
     ),
+    (
+        "05_high_orbit_coast.py",
+        ["--max-iterations", "2", "--coarse-iterations", "10", "--time-step", "4.0"],
+    ),
+    (
+        "06_publication_figures.py",
+        ["--max-iterations", "2", "--coarse-iterations", "15", "--time-step", "2.0"],
+    ),
 ]
+
+# Scripts that take no ``--figure-dir``. Everything else is given a temporary
+# directory so that a test run never writes over the tracked figures.
+NO_FIGURE_DIR = frozenset({"03_step_convergence.py", "05_high_orbit_coast.py"})
 
 
 def test_every_example_is_covered() -> None:
@@ -49,7 +61,7 @@ def test_every_example_is_covered() -> None:
 def test_example_runs(script: str, arguments: list[str], tmp_path: Path) -> None:
     """The script exits zero and writes something to standard output."""
     command = [sys.executable, str(EXAMPLES_DIR / script), *arguments]
-    if script != "03_step_convergence.py":
+    if script not in NO_FIGURE_DIR:
         command.extend(["--figure-dir", str(tmp_path)])
     completed = subprocess.run(
         command, capture_output=True, text=True, timeout=300, check=False

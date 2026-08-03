@@ -6,6 +6,7 @@ act on. It is the only layer that formats text or touches matplotlib.
 
 from ascent_optimizer.analysis.budget import DeltaVBudget, delta_v_budget
 from ascent_optimizer.analysis.report import (
+    format_coast_comparison,
     format_delta_v_budget,
     format_published_comparison,
     format_sensitivity,
@@ -29,6 +30,7 @@ __all__ = [
     "SensitivityCase",
     "SensitivityResult",
     "delta_v_budget",
+    "format_coast_comparison",
     "format_delta_v_budget",
     "format_published_comparison",
     "format_sensitivity",
