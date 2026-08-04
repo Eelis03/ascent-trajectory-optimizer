@@ -11,17 +11,20 @@ The package is arranged in four library layers plus the example scripts.
     Trajectory integration and the maximum payload solve, producing a structured
     trace.
 ``ascent_optimizer.analysis``
-    Delta-v budget, sensitivity study, text reports and figures. The figures
-    module is not re-exported here so that importing the package does not import
-    matplotlib.
+    Delta-v budget, insertion orbit, sensitivity study, text reports and
+    figures. The figures module is not re-exported here so that importing the
+    package does not import matplotlib.
 """
 
 from ascent_optimizer.analysis import (
     DeltaVBudget,
+    OsculatingOrbit,
     SensitivityResult,
     delta_v_budget,
     format_delta_v_budget,
+    format_insertion_orbit,
     format_solution,
+    insertion_orbit,
     sensitivity_scan,
 )
 from ascent_optimizer.model import (
@@ -51,6 +54,7 @@ __all__ = [
     "AscentSolution",
     "DeltaVBudget",
     "LaunchVehicle",
+    "OsculatingOrbit",
     "SensitivityResult",
     "Stage",
     "TargetOrbit",
@@ -59,7 +63,9 @@ __all__ = [
     "atmosphere_sample",
     "delta_v_budget",
     "format_delta_v_budget",
+    "format_insertion_orbit",
     "format_solution",
+    "insertion_orbit",
     "sensitivity_scan",
     "simulate",
     "solve_max_payload",
