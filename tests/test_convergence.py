@@ -36,12 +36,8 @@ def test_halving_the_step_moves_the_terminal_state_less_than_the_tolerance(
     0.0042 m/s out of 7451 m/s, which is 5.6e-7 relative. Both are more than an
     order of magnitude inside the tolerance.
     """
-    coarse = simulate(
-        reference_vehicle, REGRESSION_PARAMETERS, physics, REGRESSION_TIME_STEP_S
-    )
-    fine = simulate(
-        reference_vehicle, REGRESSION_PARAMETERS, physics, 0.5 * REGRESSION_TIME_STEP_S
-    )
+    coarse = simulate(reference_vehicle, REGRESSION_PARAMETERS, physics, REGRESSION_TIME_STEP_S)
+    fine = simulate(reference_vehicle, REGRESSION_PARAMETERS, physics, 0.5 * REGRESSION_TIME_STEP_S)
 
     radius_change = abs(fine.final_radius_m - coarse.final_radius_m) / coarse.final_radius_m
     speed_change = abs(
@@ -116,9 +112,7 @@ def test_phase_boundaries_land_on_recorded_sample_times(
     reference_vehicle: LaunchVehicle, physics: PhysicsOptions
 ) -> None:
     """First stage cut-off is recorded at the exact propellant depletion time."""
-    trace = simulate(
-        reference_vehicle, REGRESSION_PARAMETERS, physics, REGRESSION_TIME_STEP_S
-    )
+    trace = simulate(reference_vehicle, REGRESSION_PARAMETERS, physics, REGRESSION_TIME_STEP_S)
     cut_off = trace.phase_end_index("gravity turn")
     assert float(trace.time_s[cut_off]) == pytest.approx(
         reference_vehicle.stages[0].burn_time_s, abs=1e-9

@@ -67,9 +67,7 @@ def physics(reference_vehicle: LaunchVehicle, target_orbit: TargetOrbit) -> Phys
 
 
 @pytest.fixture(scope="session")
-def reference_problem(
-    reference_vehicle: LaunchVehicle, target_orbit: TargetOrbit
-) -> AscentProblem:
+def reference_problem(reference_vehicle: LaunchVehicle, target_orbit: TargetOrbit) -> AscentProblem:
     """The maximum payload problem for the reference vehicle."""
     return AscentProblem(
         vehicle=reference_vehicle,
@@ -89,10 +87,6 @@ def reference_solution(reference_problem: AscentProblem) -> AscentSolution:
 
 
 @pytest.fixture(scope="session")
-def regression_trace(
-    reference_vehicle: LaunchVehicle, physics: PhysicsOptions
-) -> TrajectoryTrace:
+def regression_trace(reference_vehicle: LaunchVehicle, physics: PhysicsOptions) -> TrajectoryTrace:
     """The fixed-parameter trajectory the regression baselines were recorded from."""
-    return simulate(
-        reference_vehicle, REGRESSION_PARAMETERS, physics, REGRESSION_TIME_STEP_S
-    )
+    return simulate(reference_vehicle, REGRESSION_PARAMETERS, physics, REGRESSION_TIME_STEP_S)

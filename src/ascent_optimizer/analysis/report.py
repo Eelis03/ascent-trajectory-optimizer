@@ -65,9 +65,7 @@ def format_delta_v_budget(budget: DeltaVBudget) -> str:
     lines.append(_row(("Total losses", f"{budget.total_loss_m_s:.1f}"), widths))
     lines.append(_row((rows[5][0], f"{budget.delivered_m_s:.1f}"), widths))
     lines.append(_row((rows[0][0], f"{budget.ideal_m_s:.1f}"), widths))
-    lines.append(
-        _row(("Closure residual", f"{budget.closure_residual_m_s:.2e}"), widths)
-    )
+    lines.append(_row(("Closure residual", f"{budget.closure_residual_m_s:.2e}"), widths))
     return "\n".join(lines)
 
 

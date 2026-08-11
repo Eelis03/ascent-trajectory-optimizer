@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Ascent Trajectory Optimizer"
+abstract: >-
+  Gravity turn ascent profile optimization for a staged launch vehicle over a
+  rotating spherical Earth, reporting where every metre per second of the delta-v
+  budget went and searching the guidance parameters for the profile that carries
+  the most payload within the dynamic pressure and axial load limits.
+type: software
+authors:
+  - family-names: Yilmaz
+    given-names: Emre
+repository-code: "https://github.com/Eelis03/ascent-trajectory-optimizer"
+license: MIT
+version: "0.1.0"
+date-released: "2026-08-11"
+keywords:
+  - launch-vehicle
+  - trajectory-optimization
+  - ascent
+  - delta-v
+  - python

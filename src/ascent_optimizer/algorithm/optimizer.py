@@ -68,9 +68,7 @@ class OptimizationOutcome:
     method: str
 
 
-def constraint_violation(
-    equalities: Sequence[float], inequalities: Sequence[float]
-) -> float:
+def constraint_violation(equalities: Sequence[float], inequalities: Sequence[float]) -> float:
     """Return the largest constraint violation.
 
     Args:
@@ -105,9 +103,7 @@ class ConstrainedOptimizer(Protocol):
         ...
 
 
-def _clip_to_bounds(
-    x: Sequence[float], bounds: Sequence[tuple[float, float]]
-) -> tuple[float, ...]:
+def _clip_to_bounds(x: Sequence[float], bounds: Sequence[tuple[float, float]]) -> tuple[float, ...]:
     pairs = zip(x, bounds, strict=True)
     return tuple(min(max(float(value), lower), upper) for value, (lower, upper) in pairs)
 

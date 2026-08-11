@@ -248,9 +248,7 @@ def sensitivity_scan(
 
     results: list[SensitivityResult] = []
     for parameter in parameters:
-        low = _solve_case(
-            problem, parameter, 1.0 - relative_step, warm_start, refine, short_coarse
-        )
+        low = _solve_case(problem, parameter, 1.0 - relative_step, warm_start, refine, short_coarse)
         high = _solve_case(
             problem, parameter, 1.0 + relative_step, warm_start, refine, short_coarse
         )

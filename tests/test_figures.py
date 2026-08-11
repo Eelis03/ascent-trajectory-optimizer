@@ -74,17 +74,13 @@ def test_the_ascent_profile_figure_is_written(
     regression_trace: TrajectoryTrace, tmp_path: Path
 ) -> None:
     """The headline figure is drawn into a directory that did not exist."""
-    path = plot_ascent_profile(
-        regression_trace, tmp_path / "nested" / "profile.png", 35000.0
-    )
+    path = plot_ascent_profile(regression_trace, tmp_path / "nested" / "profile.png", 35000.0)
     assert path.is_file()
     assert path.read_bytes()[:8] == PNG_MAGIC
     assert path.stat().st_size > MINIMUM_FIGURE_BYTES
 
 
-def test_the_budget_figure_is_written(
-    regression_trace: TrajectoryTrace, tmp_path: Path
-) -> None:
+def test_the_budget_figure_is_written(regression_trace: TrajectoryTrace, tmp_path: Path) -> None:
     """The delta-v breakdown is drawn from a budget."""
     budget = delta_v_budget(regression_trace)
     path = plot_delta_v_budget(budget, tmp_path / "budget.png")

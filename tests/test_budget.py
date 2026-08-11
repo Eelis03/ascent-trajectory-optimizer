@@ -58,9 +58,7 @@ def test_the_closure_residual_falls_at_the_order_of_the_scheme(
     """
     residuals = []
     for step in (1.0, 0.5, 0.25):
-        budget = delta_v_budget(
-            simulate(reference_vehicle, REGRESSION_PARAMETERS, physics, step)
-        )
+        budget = delta_v_budget(simulate(reference_vehicle, REGRESSION_PARAMETERS, physics, step))
         residuals.append(abs(budget.closure_residual_m_s))
     for coarse, fine in pairwise(residuals):
         assert fine < coarse / 8.0
