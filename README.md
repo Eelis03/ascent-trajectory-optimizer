@@ -103,6 +103,40 @@ allows. That is what the figure at the top of this page shows, and it is the one
 thing in these results a table cannot: the trajectory does not merely respect the
 limit, it rides it.
 
+### The orbit it ends on
+
+From `examples/02_optimize_payload.py`. The three insertion residuals above are
+what the optimiser steers by. What they add up to is an orbit, which is the form
+a payload is delivered in.
+
+| Quantity                         |              Value |
+| -------------------------------- | ------------------ |
+| Semi-major axis                  |        6578.137 km |
+| Eccentricity                     |          2.485e-08 |
+| Perigee altitude                 |         200.000 km |
+| Apogee altitude                  |         200.000 km |
+| Orbital period                   |           5309.6 s |
+| Delta-v to circularise at apogee |      9.674e-05 m/s |
+| Perigee above the surface        |                yes |
+
+The two apsides agree to the metre the table resolves; the eccentricity puts
+them 0.33 m apart. Read as propellant rather than as a residual, an impulse of
+9.674e-05 m/s at apogee would make the orbit exactly circular, one part in
+9.3e07 of the 9001.5 m/s the ascent spends. That is a statement about the solve
+and the integrator and not about a launch: no navigation error, no cut-off
+timing and none of the dispersions a flight performance reserve exists to cover
+are modelled here. The elements are osculating and the gravity field is a point
+mass, so they are the conic the vehicle is on at that instant rather than the
+orbit it would still be on an hour later.
+
+An eccentricity of 2.485e-08 is small enough that measuring it is a numerical
+problem in its own right. It is taken from the eccentricity vector rather than
+from the algebraically equivalent `sqrt(1 + 2 E h^2 / mu^2)`, whose bracket is a
+difference of quantities of order one holding a value of `e^2`, and which
+returns 1.490e-08 for this state. Both are correct expressions; only one of them
+still has digits left at a circle. `tests/test_orbit.py` recovers a constructed
+eccentricity of 1e-08 through 1e-02 to one part in a million.
+
 ### Against the published capability
 
 | Quantity                               |                                                Value |
@@ -261,7 +295,7 @@ nothing in `examples` contains logic.
 | `model` | Constants, the U.S. Standard Atmosphere, aerodynamics, gravity, the vehicle, and the Falcon 9 built from published specifications |
 | `algorithm` | Guidance laws and optimiser wrappers, each behind a Protocol |
 | `pipeline` | The phase schedule, the equations of motion with the budget accumulators, the fixed step integrator, and the maximum payload problem |
-| `analysis` | The delta-v budget, the sensitivity study, the text tables and the figures |
+| `analysis` | The delta-v budget, the orbit reached at insertion, the sensitivity study, the text tables and the figures |
 | `examples` | Six scripts that build a problem, call the library, and print what comes back |
 
 The alternatives that were considered and rejected, including adaptive step
@@ -300,6 +334,8 @@ from ascent_optimizer import (
     TargetOrbit,
     delta_v_budget,
     format_delta_v_budget,
+    format_insertion_orbit,
+    insertion_orbit,
     solve_max_payload,
 )
 
@@ -313,6 +349,7 @@ solution = solve_max_payload(problem)
 print(f"converged: {solution.converged}")
 print(f"payload: {solution.payload_mass_kg:.0f} kg")
 print(format_delta_v_budget(delta_v_budget(solution.trace)))
+print(format_insertion_orbit(insertion_orbit(solution.trace)))
 ```
 
 Pass `allow_coast=True` to `AscentProblem` for the burn, coast, burn ascent. The
@@ -383,11 +420,11 @@ uv run mypy
 uv run pytest --cov=src/ascent_optimizer --cov-report=term-missing
 ```
 
-The suite is 136 tests in about 50 seconds and covers 98.75 percent of the
-package, 1123 statements with 14 missed. Coverage costs almost nothing here
+The suite is 149 tests in about 50 seconds and covers 98.81 percent of the
+package, 1177 statements with 14 missed. Coverage costs almost nothing here
 because the measurement runs on `sys.monitoring` rather than a per-line trace
 callback, which on code shaped like an integrator inner loop is the difference
-between 49 seconds and 182 seconds for the same 1123 statements and the same 14
+between 49 seconds and 182 seconds for the same 1177 statements and the same 14
 missed. Continuous integration runs the suite on Linux and Windows with
 `--cov-fail-under=96`, that measurement rounded down and reduced by two, so a
 drop in coverage fails the build rather than being noticed later or not at all.
@@ -469,6 +506,10 @@ Models and methods:
 - Wiesel, W. E. "Spaceflight Dynamics". 3rd edition, Aphelion Press, 2010,
   chapter 4. The loss decomposition of a powered ascent.
   ISBN 978-1-4524-8938-1.
+- Bate, R. R., Mueller, D. D. and White, J. E. "Fundamentals of Astrodynamics".
+  Dover, New York, 1971, chapter 1. The two-body constants of the motion and the
+  conic they determine, which is how the orbit reached is read off the terminal
+  state. ISBN 978-0-486-60061-1.
 - Kraft, D. "A Software Package for Sequential Quadratic Programming". Technical
   Report DFVLR-FB 88-28, DLR German Aerospace Center, Institute for Flight
   Mechanics, Cologne, 1988. The SLSQP implementation SciPy wraps.

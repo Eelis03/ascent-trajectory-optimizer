@@ -155,6 +155,63 @@ would see no penalty for asking, so the fraction of propellant left unspent is
 also returned as an inequality margin. The clamp keeps the trajectory flyable;
 the margin is what the optimiser steers by.
 
+### The orbit reached at insertion
+
+The solve constrains insertion as three residuals, in radius, radial velocity and
+transverse velocity, because that is the form SLSQP wants. The same information
+read as a conic is the form a mission is quoted in, so the terminal state is also
+converted into its osculating two-body orbit and reported as a perigee, an
+apogee, an eccentricity and a period.
+
+Three decisions inside that are worth recording.
+
+The velocity used is the inertial one, not the Earth-relative one the delta-v
+budget is written in. An orbit is an inertial object; the relative velocity would
+give a conic that no body follows. The two differ by 421.6 m/s at the reference
+insertion, which is large enough that using the wrong one would not look wrong,
+it would look like a slightly eccentric orbit.
+
+A state whose specific energy is not negative raises rather than returning. The
+semi-major axis is `-mu / (2 E)`, so a parabola or a hyperbola gives a
+non-positive value and a period that is the square root of a negative number. A
+solve that flew off is a real possibility for an optimiser handed a bad start,
+and reporting it as an orbit with a NaN period would hide it. The parabola itself
+is never reached in practice: squaring the rounded escape speed lands about
+7e-09 J/kg below zero, which is a genuine ellipse of 2.7e22 m and is reported as
+one.
+
+The eccentricity comes from the eccentricity vector rather than from the energy
+and the angular momentum. The two expressions
+
+```
+e = |(v x h) / mu - r_hat|
+e = sqrt(1 + 2 E h^2 / mu^2)
+```
+
+are the same quantity rearranged, and they behave completely differently at a
+circle. The bracket in the second is a difference of terms of order one holding a
+value of `e^2`: at an eccentricity of 1e-04 it has spent eight of its sixteen
+digits, and at 1e-08 it rounds to zero and reports a perfect circle, or to a
+negative number whose square root is a NaN, depending on which way the last bits
+fell. The components of the eccentricity vector are each a small residue of
+quantities of order mu, so they hold their absolute accuracy however near the
+orbit is to a circle. On a constructed ellipse of eccentricity 1e-07 the vector
+returns 1.000000e-07 and the bracket returns 9.88e-08; at the reference insertion
+the vector returns 2.485e-08 and the bracket returns 1.490e-08, which is not a
+smaller answer but a noisier one. Insertion into a circular orbit is the ordinary
+case in this package rather than an edge case, which is what makes the choice
+worth recording. `tests/test_orbit.py` recovers a constructed eccentricity from
+1e-08 to 1e-02 to one part in a million.
+
+What the elements are not is a prediction. They are osculating, so they describe
+the conic the vehicle is on at the last sample, under a point-mass gravity field
+with no J2 term and with the atmosphere it is still in ignored. At 200 km both
+of those matter over hours rather than over the ascent, but the number is a
+statement about the state at insertion and not about where the payload is later.
+
+Reference: Bate, R. R., Mueller, D. D. and White, J. E., "Fundamentals of
+Astrodynamics", Dover, 1971, chapter 1.
+
 ### The integrator
 
 Classical fourth order Runge-Kutta at a fixed step, with each phase divided into a

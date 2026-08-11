@@ -1,8 +1,9 @@
 """Maximise payload to a 200 km circular orbit and report the delta-v budget.
 
 This script contains no modelling logic. It builds the reference problem, runs
-the solver, and prints what the library returns, including the comparison with
-the published payload capability.
+the solver, and prints what the library returns: the trajectory summary, the
+delta-v budget, the comparison with the published payload capability, and the
+orbit the ascent ended on.
 
 Usage:
     uv run python examples/02_optimize_payload.py
@@ -17,7 +18,12 @@ from pathlib import Path
 
 from ascent_optimizer.algorithm.optimizer import NelderMeadOptimizer, SlsqpOptimizer
 from ascent_optimizer.analysis.budget import delta_v_budget
-from ascent_optimizer.analysis.report import format_published_comparison, format_solution
+from ascent_optimizer.analysis.orbit import insertion_orbit
+from ascent_optimizer.analysis.report import (
+    format_insertion_orbit,
+    format_published_comparison,
+    format_solution,
+)
 from ascent_optimizer.model.reference import FALCON_9_BLOCK_5, FALCON_9_PUBLISHED
 from ascent_optimizer.pipeline.ascent_problem import (
     AscentProblem,
@@ -76,11 +82,15 @@ def main() -> None:
     print()
     print(format_published_comparison(solution, FALCON_9_PUBLISHED, FALCON_9_BLOCK_5))
 
-    if not solution.converged:
-        print()
+    print()
+    if solution.converged:
+        print(format_insertion_orbit(insertion_orbit(solution.trace)))
+    else:
         print(
             "The refining optimiser did not converge. The parameters above are "
-            "the last iterate, not an optimum, and should not be quoted."
+            "the last iterate, not an optimum, and should not be quoted. The "
+            "orbit reached is not reported, because a last iterate is not an "
+            "insertion."
         )
 
     if arguments.figure_dir is not None:

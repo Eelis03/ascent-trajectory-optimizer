@@ -10,6 +10,7 @@ import math
 from collections.abc import Sequence
 
 from ascent_optimizer.analysis.budget import DeltaVBudget
+from ascent_optimizer.analysis.orbit import OsculatingOrbit
 from ascent_optimizer.analysis.sensitivity import SensitivityResult
 from ascent_optimizer.model.reference import PublishedPerformance
 from ascent_optimizer.model.vehicle import LaunchVehicle
@@ -18,6 +19,7 @@ from ascent_optimizer.pipeline.ascent_problem import AscentSolution, TargetOrbit
 __all__ = [
     "format_coast_comparison",
     "format_delta_v_budget",
+    "format_insertion_orbit",
     "format_published_comparison",
     "format_sensitivity",
     "format_solution",
@@ -117,6 +119,35 @@ def format_trajectory_summary(solution: AscentSolution, target: TargetOrbit) -> 
         ("Trajectory evaluations", str(solution.function_evaluations)),
     ]
     widths = (30, 38)
+    lines = [_row(("Quantity", "Value"), widths), _rule(widths)]
+    lines.extend(_row(row, widths) for row in rows)
+    return "\n".join(lines)
+
+
+def format_insertion_orbit(orbit: OsculatingOrbit) -> str:
+    """Render the orbit an ascent ended on as a Markdown table.
+
+    Args:
+        orbit: The osculating orbit at insertion.
+
+    Returns:
+        A Markdown table of the elements a mission is quoted in. The two apsides
+        say what the three insertion residuals add up to, and the circularisation
+        impulse says the same thing in metres per second.
+    """
+    widths = (32, 18)
+    rows = (
+        ("Semi-major axis", f"{orbit.semi_major_axis_m / 1000:.3f} km"),
+        ("Eccentricity", f"{orbit.eccentricity:.3e}"),
+        ("Perigee altitude", f"{orbit.perigee_altitude_m / 1000:.3f} km"),
+        ("Apogee altitude", f"{orbit.apogee_altitude_m / 1000:.3f} km"),
+        ("Orbital period", f"{orbit.period_s:.1f} s"),
+        (
+            "Delta-v to circularise at apogee",
+            f"{orbit.circularisation_delta_v_m_s:.3e} m/s",
+        ),
+        ("Perigee above the surface", "yes" if orbit.reaches_orbit else "no"),
+    )
     lines = [_row(("Quantity", "Value"), widths), _rule(widths)]
     lines.extend(_row(row, widths) for row in rows)
     return "\n".join(lines)

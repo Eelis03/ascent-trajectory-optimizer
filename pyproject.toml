@@ -32,7 +32,7 @@ source = ["src/ascent_optimizer"]
 # equations of motion is scalar Python called four times per integrator substep,
 # which is exactly the shape of code a per-line trace callback punishes: the
 # suite takes 182 s under the default core and 49 s under this one. Both report
-# the same 1123 statements and the same 14 missed, so this buys speed and not
+# the same 1177 statements and the same 14 missed, so this buys speed and not
 # coverage. Python 3.12 or later is required for it, which this project already
 # requires.
 core = "sysmon"
