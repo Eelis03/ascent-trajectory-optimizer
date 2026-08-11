@@ -63,9 +63,7 @@ def test_example_runs(script: str, arguments: list[str], tmp_path: Path) -> None
     command = [sys.executable, str(EXAMPLES_DIR / script), *arguments]
     if script not in NO_FIGURE_DIR:
         command.extend(["--figure-dir", str(tmp_path)])
-    completed = subprocess.run(
-        command, capture_output=True, text=True, timeout=300, check=False
-    )
+    completed = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
     assert completed.returncode == 0, completed.stderr
     assert completed.stdout.strip()
 

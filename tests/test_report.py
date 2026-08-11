@@ -62,9 +62,7 @@ def test_the_published_comparison_reports_the_discrepancy(
     operator's own figures, which is what stops a payload comparison from being
     read as a verdict on the trajectory alone.
     """
-    text = format_published_comparison(
-        reference_solution, FALCON_9_PUBLISHED, reference_vehicle
-    )
+    text = format_published_comparison(reference_solution, FALCON_9_PUBLISHED, reference_vehicle)
     assert f"{FALCON_9_PUBLISHED.payload_mass_kg:.0f} kg" in text
     assert FALCON_9_PUBLISHED.source in text
     difference = reference_solution.payload_mass_kg - FALCON_9_PUBLISHED.payload_mass_kg

@@ -63,9 +63,7 @@ def test_layer_base_pressures_match_the_published_table() -> None:
     the sea level value through the published lapse rates.
     """
     assert len(LAYER_BASE_PRESSURE_PA) == len(PUBLISHED_BASE_PRESSURE_PA)
-    for computed, published in zip(
-        LAYER_BASE_PRESSURE_PA, PUBLISHED_BASE_PRESSURE_PA, strict=True
-    ):
+    for computed, published in zip(LAYER_BASE_PRESSURE_PA, PUBLISHED_BASE_PRESSURE_PA, strict=True):
         assert computed == pytest.approx(published, rel=1e-6)
 
 

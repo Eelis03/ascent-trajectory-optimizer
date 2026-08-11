@@ -56,9 +56,7 @@ def test_vertical_launch_without_a_kick_stays_vertical(
     )
     first = reference_vehicle.stages[0]
     phases = (Phase("vertical rise", 60.0, first, VerticalRise(), 0.0),)
-    trace = simulate_phases(
-        phases, reference_vehicle.liftoff_mass_kg(25000.0), options, 0.5
-    )
+    trace = simulate_phases(phases, reference_vehicle.liftoff_mass_kg(25000.0), options, 0.5)
     assert float(np.max(np.abs(trace.transverse_velocity_m_s))) < 1e-9
     assert float(np.max(np.abs(trace.downrange_angle_rad))) < 1e-15
     assert float(trace.radial_velocity_m_s[-1]) > 0.0
@@ -83,13 +81,9 @@ def test_a_rotating_earth_deflects_a_vertical_rise_by_the_coriolis_term(
     )
     first = reference_vehicle.stages[0]
     phases = (Phase("vertical rise", 40.0, first, VerticalRise(), 0.0),)
-    trace = simulate_phases(
-        phases, reference_vehicle.liftoff_mass_kg(25000.0), options, 0.25
-    )
+    trace = simulate_phases(phases, reference_vehicle.liftoff_mass_kg(25000.0), options, 0.25)
     altitude = float(trace.altitude_m[-1])
-    relative_transverse = float(
-        trace.transverse_velocity_m_s[-1] - rate * trace.radius_m[-1]
-    )
+    relative_transverse = float(trace.transverse_velocity_m_s[-1] - rate * trace.radius_m[-1])
     assert relative_transverse == pytest.approx(-2.0 * rate * altitude, rel=0.03)
 
 
@@ -135,9 +129,7 @@ def test_the_pitch_kick_offsets_below_the_relative_velocity() -> None:
     )
     turn = ZeroLiftTurn(rotation_rate_rad_s=0.0)
     sample = state(time_s=14.0, radial_velocity_m_s=300.0, transverse_velocity_m_s=20.0)
-    assert law.pitch_angle_rad(sample) == pytest.approx(
-        turn.pitch_angle_rad(sample) - 0.05
-    )
+    assert law.pitch_angle_rad(sample) == pytest.approx(turn.pitch_angle_rad(sample) - 0.05)
 
 
 def test_pitch_kick_rejects_a_non_positive_window() -> None:

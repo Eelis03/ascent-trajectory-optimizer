@@ -108,9 +108,7 @@ def plot_ascent_profile(
         The path written.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    figure, axes = plt.subplots(
-        2, 1, figsize=(7.2, 5.0), sharex=True, constrained_layout=True
-    )
+    figure, axes = plt.subplots(2, 1, figsize=(7.2, 5.0), sharex=True, constrained_layout=True)
     time_s = trace.time_s
     peak_pa = trace.max_dynamic_pressure_pa
     peak_time_s = float(time_s[int(trace.dynamic_pressure_pa.argmax())])
@@ -119,9 +117,7 @@ def plot_ascent_profile(
     axes[0].set_ylabel("altitude (km)")
     axes[0].set_title("Optimised ascent: the dynamic pressure limit is the active constraint")
 
-    axes[1].plot(
-        time_s, trace.dynamic_pressure_pa / 1000.0, color=_PRESSURE_COLOUR, linewidth=1.6
-    )
+    axes[1].plot(time_s, trace.dynamic_pressure_pa / 1000.0, color=_PRESSURE_COLOUR, linewidth=1.6)
     axes[1].axhline(
         dynamic_pressure_limit_pa / 1000.0,
         color=_LIMIT_COLOUR,
@@ -196,9 +192,7 @@ def plot_kick_angle_sweep(
     return path
 
 
-def plot_delta_v_budget(
-    budget: DeltaVBudget, path: Path, dpi: int = PUBLISHED_FIGURE_DPI
-) -> Path:
+def plot_delta_v_budget(budget: DeltaVBudget, path: Path, dpi: int = PUBLISHED_FIGURE_DPI) -> Path:
     """Plot what the propulsion system produced against where it went.
 
     The left bar is the ideal delta-v, the integral of thrust over mass. The
@@ -274,9 +268,7 @@ def plot_delta_v_budget(
         100.0 * budget.gravity_loss_m_s / budget.total_loss_m_s if budget.total_loss_m_s else 0.0
     )
     axis.set_ylabel("delta-v (m/s)")
-    axis.set_title(
-        f"Where the delta-v goes: gravity is {gravity_share:.0f} percent of the losses"
-    )
+    axis.set_title(f"Where the delta-v goes: gravity is {gravity_share:.0f} percent of the losses")
     axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.06), frameon=False, ncol=2)
     axis.grid(axis="y", alpha=0.3)
     figure.savefig(path, dpi=dpi)

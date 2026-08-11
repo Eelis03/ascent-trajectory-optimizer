@@ -124,9 +124,7 @@ def test_a_coasting_schedule_carries_an_unpowered_arc_between_the_burns(
         coast_duration_s=400.0,
         second_burn_time_s=0.1 * available_s,
     )
-    phases = build_phases(
-        reference_vehicle, parameters, target_orbit.planar_rotation_rate_rad_s
-    )
+    phases = build_phases(reference_vehicle, parameters, target_orbit.planar_rotation_rate_rad_s)
     names = [phase.name for phase in phases]
     assert "ballistic coast" in names
     assert names[-1] == "second stage burn to insertion"
@@ -157,8 +155,7 @@ def test_the_fairing_is_jettisoned_once_wherever_it_falls(
     once and only once wherever that lands.
     """
     ignition_s = (
-        reference_vehicle.stages[0].burn_time_s
-        + reference_vehicle.stage_separation_coast_s
+        reference_vehicle.stages[0].burn_time_s + reference_vehicle.stage_separation_coast_s
     )
     offset_s = reference_vehicle.fairing_jettison_time_s - ignition_s
     parameters = _parameters(
@@ -166,9 +163,7 @@ def test_the_fairing_is_jettisoned_once_wherever_it_falls(
         coast_duration_s=400.0,
         second_burn_time_s=60.0,
     )
-    phases = build_phases(
-        reference_vehicle, parameters, target_orbit.planar_rotation_rate_rad_s
-    )
+    phases = build_phases(reference_vehicle, parameters, target_orbit.planar_rotation_rate_rad_s)
     dropping = [phase for phase in phases[3:] if phase.mass_drop_kg > 0.0]
     assert len(dropping) == 1
     assert dropping[0].name == "ballistic coast to fairing jettison"
@@ -230,9 +225,7 @@ def test_nothing_is_spent_during_the_coast(
     first, last = int(inside[0]), int(inside[-1])
     assert trace.mass_kg[first] == pytest.approx(trace.mass_kg[last], rel=1e-15)
     assert float(np.max(trace.thrust_n[inside])) == 0.0
-    assert trace.ideal_delta_v_m_s[first] == pytest.approx(
-        trace.ideal_delta_v_m_s[last], rel=1e-15
-    )
+    assert trace.ideal_delta_v_m_s[first] == pytest.approx(trace.ideal_delta_v_m_s[last], rel=1e-15)
 
     climb_m = float(trace.altitude_m[last] - trace.altitude_m[first])
     accrued_m_s = float(trace.gravity_loss_m_s[last] - trace.gravity_loss_m_s[first])
@@ -307,9 +300,7 @@ def test_the_propellant_margin_reports_an_overdrawn_second_stage(
 @pytest.fixture(scope="session")
 def high_orbit_solutions() -> tuple[AscentSolution, AscentSolution]:
     """The direct and coasting solves for the high orbit, warm started."""
-    target = TargetOrbit(
-        altitude_m=HIGH_ORBIT_ALTITUDE_M, inclination_rad=math.radians(28.5)
-    )
+    target = TargetOrbit(altitude_m=HIGH_ORBIT_ALTITUDE_M, inclination_rad=math.radians(28.5))
 
     def solve(allow_coast: bool, warm_start: tuple[float, ...]) -> AscentSolution:
         problem = AscentProblem(
@@ -377,9 +368,7 @@ def test_the_comparison_table_reports_both_profiles(
 ) -> None:
     """The table names the coast on one side and nothing on the other."""
     direct, coast = high_orbit_solutions
-    target = TargetOrbit(
-        altitude_m=HIGH_ORBIT_ALTITUDE_M, inclination_rad=math.radians(28.5)
-    )
+    target = TargetOrbit(altitude_m=HIGH_ORBIT_ALTITUDE_M, inclination_rad=math.radians(28.5))
     text = format_coast_comparison(direct, coast, target)
     assert "| Quantity" in text
     assert "Direct ascent" in text

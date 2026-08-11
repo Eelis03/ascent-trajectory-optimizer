@@ -3,7 +3,7 @@
 Gravity turn ascent profile optimization with a staged delta-v budget model.
 
 [![CI](https://github.com/Eelis03/ascent-trajectory-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/Eelis03/ascent-trajectory-optimizer/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.12-blue)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ![Altitude and dynamic pressure against time for the optimised ascent. The dynamic pressure peaks at 34.99 kPa against a 35.00 kPa limit, riding the constraint exactly through max q at 67 s, while the altitude climbs to the 200 km target.](docs/figures/ascent_profile.png)
@@ -305,7 +305,9 @@ formulation, are recorded with what each would have bought and cost in
 
 ## Installation
 
-Requires Python 3.12 or later.
+Requires Python 3.12 or later. Continuous integration runs the whole suite on
+3.12 and 3.13, on Linux and on Windows, so the version floor in `pyproject.toml`
+is a tested claim rather than a declared one.
 
 ```bash
 git clone https://github.com/Eelis03/ascent-trajectory-optimizer.git
@@ -413,6 +415,7 @@ step again moves the final radius by 1.17 m in 6663411 m, two orders inside the
 ```bash
 uv run pytest -q
 uv run ruff check .
+uv run ruff format --check .
 uv run mypy
 uv run pytest --cov=src/ascent_optimizer --cov-report=term-missing
 ```

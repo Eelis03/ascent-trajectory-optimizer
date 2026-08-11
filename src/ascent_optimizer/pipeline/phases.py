@@ -185,9 +185,7 @@ def build_phases(
     if burn_time <= 0.0:
         raise ValueError(f"second stage burn time must be positive, got {burn_time}")
     if parameters.coast_duration_s < 0.0:
-        raise ValueError(
-            f"coast duration must not be negative, got {parameters.coast_duration_s}"
-        )
+        raise ValueError(f"coast duration must not be negative, got {parameters.coast_duration_s}")
     if parameters.second_burn_time_s < 0.0:
         raise ValueError(
             f"second burn time must not be negative, got {parameters.second_burn_time_s}"

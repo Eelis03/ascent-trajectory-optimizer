@@ -48,9 +48,7 @@ def main() -> None:
     speeds: list[float] = []
     print("  step (s)   final radius (m)   final relative speed (m/s)   budget closure (m/s)")
     for step in steps:
-        problem = AscentProblem(
-            vehicle=FALCON_9_BLOCK_5, target=target, time_step_s=step
-        )
+        problem = AscentProblem(vehicle=FALCON_9_BLOCK_5, target=target, time_step_s=step)
         trace = problem.trace(DEFAULT_INITIAL_GUESS)
         budget = delta_v_budget(trace)
         radii.append(trace.final_radius_m)

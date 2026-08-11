@@ -307,9 +307,7 @@ class AscentProblem:
         second_burn_fraction = 0.0
         if self.allow_coast:
             coast_duration_s = max(0.0, float(x[6]) * scales[6])
-            second_burn_fraction = min(
-                1.0 - burn_fraction, max(0.0, float(x[7]) * scales[7])
-            )
+            second_burn_fraction = min(1.0 - burn_fraction, max(0.0, float(x[7]) * scales[7]))
         return AscentParameters(
             pitch_kick_time_s=float(x[0]) * scales[0],
             pitch_kick_angle_rad=math.radians(float(x[1]) * scales[1]),
@@ -433,9 +431,7 @@ class AscentProblem:
             A :class:`ConstraintReport`.
         """
         trace = self.trace(x)
-        speed = math.hypot(
-            trace.final_radial_velocity_m_s, trace.final_transverse_velocity_m_s
-        )
+        speed = math.hypot(trace.final_radial_velocity_m_s, trace.final_transverse_velocity_m_s)
         return ConstraintReport(
             insertion_altitude_error_m=trace.final_radius_m - self.target.radius_m,
             insertion_radial_velocity_m_s=trace.final_radial_velocity_m_s,
