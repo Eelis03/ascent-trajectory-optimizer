@@ -84,9 +84,7 @@ class OsculatingOrbit:
     @property
     def period_s(self) -> float:
         """Time to complete one revolution, from Kepler's third law."""
-        return 2.0 * math.pi * math.sqrt(
-            self.semi_major_axis_m**3 / EARTH_GRAVITATIONAL_PARAMETER
-        )
+        return 2.0 * math.pi * math.sqrt(self.semi_major_axis_m**3 / EARTH_GRAVITATIONAL_PARAMETER)
 
     @property
     def reaches_orbit(self) -> bool:
@@ -146,12 +144,10 @@ def osculating_orbit(
     # docstring. Both components are a small residue of quantities of order mu,
     # so each keeps its absolute accuracy however near the orbit is to a circle.
     radial_component = (
-        radius_m * transverse_velocity_m_s * transverse_velocity_m_s
-        - EARTH_GRAVITATIONAL_PARAMETER
+        radius_m * transverse_velocity_m_s * transverse_velocity_m_s - EARTH_GRAVITATIONAL_PARAMETER
     ) / EARTH_GRAVITATIONAL_PARAMETER
     transverse_component = (
-        -radius_m * radial_velocity_m_s * transverse_velocity_m_s
-        / EARTH_GRAVITATIONAL_PARAMETER
+        -radius_m * radial_velocity_m_s * transverse_velocity_m_s / EARTH_GRAVITATIONAL_PARAMETER
     )
     return OsculatingOrbit(
         semi_major_axis_m=-0.5 * EARTH_GRAVITATIONAL_PARAMETER / energy_j_kg,

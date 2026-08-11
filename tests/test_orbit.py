@@ -104,9 +104,7 @@ def test_the_elements_agree_with_vis_viva_at_apogee() -> None:
     orbit = osculating_orbit(LOW_RADIUS_M, 120.0, 7900.0)
     apogee_radius_m = orbit.apogee_radius_m
     from_momentum = orbit.specific_angular_momentum_m2_s / apogee_radius_m
-    from_energy = math.sqrt(
-        MU * (2.0 / apogee_radius_m - 1.0 / orbit.semi_major_axis_m)
-    )
+    from_energy = math.sqrt(MU * (2.0 / apogee_radius_m - 1.0 / orbit.semi_major_axis_m))
     assert from_momentum == pytest.approx(from_energy, rel=1e-9)
     assert orbit.perigee_radius_m < LOW_RADIUS_M < apogee_radius_m
 
@@ -177,7 +175,5 @@ def test_the_insertion_orbit_table_reports_the_ellipse() -> None:
     assert f"{orbit.period_s:.1f} s" in text
     assert "yes" in text
 
-    suborbital = format_insertion_orbit(
-        osculating_orbit(EARTH_RADIUS_M + 100_000.0, 1000.0, 500.0)
-    )
+    suborbital = format_insertion_orbit(osculating_orbit(EARTH_RADIUS_M + 100_000.0, 1000.0, 500.0))
     assert "no" in suborbital
